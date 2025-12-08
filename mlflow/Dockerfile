@@ -7,7 +7,7 @@ RUN apt-get update && apt-get -y upgrade \
 RUN apt-get update && apt-get install -y procps \
   && rm -rf /var/lib/apt/lists/*
 
-RUN pip install mlflow
+RUN pip install mlflow==2.19.0
 
 # Create directories and set permissions
 RUN mkdir -p /mlflow/artifacts /mlflow/mlruns && \
@@ -19,6 +19,8 @@ WORKDIR /mlflow
 
 # Expose MLflow's default port
 EXPOSE 5001
+
+ENV MLFLOW_ENABLE_HOST_CHECK=false
 
 # Run MLflow server
 # --host 0.0.0.0 allows external connections
