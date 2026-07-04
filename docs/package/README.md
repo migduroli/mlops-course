@@ -1,100 +1,221 @@
-# MLOps Package
+# Chapter 3: Package Structure
 
-A production-ready ML package that demonstrates best practices for deploying machine learning models using Flama 🔥 and scikit-learn pipelines.
+> "Good code is its own best documentation." — Steve McConnell
 
-## Overview
+Most ML projects start as a collection of Jupyter notebooks. That is fine for exploration, but notebooks are impossible to test, hard to version, and painful to deploy. This chapter shows you how to organise ML code as a proper Python package that is modular, testable, and production-ready.
 
-This package implements a modular and scalable approach to MLOps, focusing on:
-- Standardized ML pipelines using [scikit-learn](https://scikit-learn.org/stable/)
-- Custom transformers for feature engineering
-- Model serving through [Flama](https://flama.dev/)
-- Configuration management
-- Model versioning and metadata tracking
+---
 
-## Package Structure
+## What you will learn
 
-This package is structured as a Python package, with the following structure:
+- Why packaging ML code matters for production
+- How to structure an ML application following separation of concerns
+- How custom scikit-learn transformers and pipelines work
+- How model serving with Flama connects everything together
+
+---
+
+## The Problem with Notebooks
+
+Notebooks are great for exploration. They are terrible for production because:
+
+| Notebooks | Packages |
+|-----------|----------|
+| Cannot be unit tested | Fully testable |
+| Execution depends on cell order | Deterministic execution |
+| Merge conflicts are unreadable | Clean diffs |
+| No type checking possible | Full static analysis |
+| Cannot be imported | Reusable across projects |
+
+The goal is simple: **explore in notebooks, build in packages**.
+
+---
+
+## Our Package Structure
 
 ```
 mlops/
-├── init.py
-├── main.py # Entry point for running the API
-├── app.py # Main Flama application
-├── config.py # Configuration management
-├── apps/ # API applications
-│ └── churn/ # Churn prediction endpoint
-├── pipelines/ # ML pipeline definitions
-│ └── churn.py # Churn prediction pipeline
-├── processors/ # Model training and inference
-│ └── churn.py # Churn model processor
-└── transformers/ # Custom sklearn transformers
-├── feature_selector.py
-└── outlier_clipper.py
+├── __init__.py              # Package root
+├── __main__.py              # Entry point: python -m mlops
+├── app.py                   # Flama API application
+├── config.py                # Configuration management (YAML-based)
+├── apps/                    # Mounted sub-applications
+│   └── churn/               # Churn prediction API endpoints
+├── pipelines/               # ML pipeline definitions
+│   └── churn.py             # Churn prediction training pipeline
+├── processors/              # Data processing logic
+│   └── churn.py             # Churn-specific data handling
+└── transformers/            # Custom scikit-learn transformers
+    ├── feature_selector.py  # Feature selection by correlation
+    └── outlier_clipper.py   # IQR-based outlier handling
 ```
+
+Each directory has a **single responsibility**:
+
+| Directory | Responsibility | Changes when... |
+|-----------|---------------|-----------------|
+| `apps/` | HTTP endpoints | API contract changes |
+| `pipelines/` | Training logic | Model architecture changes |
+| `processors/` | Data loading/splitting | Data sources change |
+| `transformers/` | Feature engineering | Preprocessing logic changes |
+
+---
 
 ## Key Components
 
-### 1. ML Pipeline Architecture
+### 1. Custom Transformers
 
-The package uses scikit-learn's Pipeline API to create reproducible and maintainable ML workflows. The main components are:
+scikit-learn transformers are the building blocks of ML pipelines. We write custom ones when the standard library does not cover our needs.
 
-- **Preprocessors**: [Standard scaling](https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html), [imputation](https://scikit-learn.org/stable/modules/generated/sklearn.impute.SimpleImputer.html), and custom transformations
-- **Feature Engineering**: Custom transformers for feature selection and outlier handling
-- **Model Training**: [GridSearchCV](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.GridSearchCV.html) for hyperparameter optimization
-- **Evaluation**: Multiple metrics ([accuracy](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.accuracy_score.html), [F1](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html), [ROC-AUC](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_auc_score.html))
+A custom transformer must implement `fit()` and `transform()`:
 
-Example of pipeline construction:
+```python
+from sklearn.base import BaseEstimator, TransformerMixin
+
+class OutlierClipper(BaseEstimator, TransformerMixin):
+    """Clips outliers using the IQR method."""
+
+    def __init__(self, factor=1.5):
+        self.factor = factor
+
+    def fit(self, X, y=None):
+        q1 = X.quantile(0.25)
+        q3 = X.quantile(0.75)
+        iqr = q3 - q1
+        self.lower_ = q1 - self.factor * iqr
+        self.upper_ = q3 + self.factor * iqr
+        return self
+
+    def transform(self, X):
+        return X.clip(lower=self.lower_, upper=self.upper_, axis=1)
+```
+
+Why custom transformers? Because they:
+- Are serialisable (they save/load with the pipeline)
+- Are composable (they plug into any sklearn pipeline)
+- Are testable (standard fit/transform interface)
+
+### 2. Training Pipelines
+
+Pipelines chain preprocessing and model training into a single, reproducible unit:
 
 ```python
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.impute import SimpleImputer
-from sklearn.feature_selection import SelectKBest
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.neural_network import MLPClassifier
+from sklearn.model_selection import GridSearchCV
 
-pipeline = Pipeline([
-    ('scaler', StandardScaler()),
-    ('imputer', SimpleImputer(strategy='mean')),
-    ('feature_selector', SelectKBest(k=10)),
-    ('classifier', RandomForestClassifier())
+# Separate preprocessing for different feature types
+preprocessor = ColumnTransformer([
+    ("numerical", Pipeline([
+        ("imputer", SimpleImputer(strategy="median")),
+        ("outlier_clipper", OutlierClipper(factor=1.5)),
+        ("scaler", StandardScaler()),
+    ]), numeric_features),
+    ("categorical", Pipeline([
+        ("imputer", SimpleImputer(strategy="constant", fill_value="missing")),
+        ("onehot", OneHotEncoder(handle_unknown="ignore")),
+    ]), categorical_features),
 ])
+
+# Full pipeline: preprocessing + model
+model_pipeline = Pipeline([
+    ("preprocessing", preprocessor),
+    ("classifier", MLPClassifier(random_state=42)),
+])
+
+# Hyperparameter search
+search = GridSearchCV(
+    model_pipeline,
+    param_grid,
+    cv=5,
+    scoring=["accuracy", "f1", "roc_auc"],
+    refit="roc_auc",
+    n_jobs=-1,
+)
 ```
 
-### 2. Custom Transformers
+The key insight: **the entire preprocessing is part of the model**. When you serialise the pipeline, the scaler parameters, the encoder categories, and the clipper bounds are all saved together. No preprocessing skew between training and serving.
 
-The package includes custom scikit-learn compatible transformers:
+### 3. Model Serving with Flama
 
-- **OutlierClipper**: Handles outliers using IQR method
-- **FeatureSelector**: Selects features based on correlation threshold
+[Flama](https://flama.dev/) serves trained models as REST APIs with automatic OpenAPI documentation:
 
-### 3. Model Serving
+```python
+from flama import Flama
+from mlops import apps
 
-The package uses Flama to serve models through a REST API:
+app = Flama(
+    openapi={
+        "info": {
+            "title": "MLOps API",
+            "version": "1.0.0",
+            "summary": "Serving ML API using Flama 🔥",
+        },
+    },
+    docs="/docs/",
+)
 
-- Main API at `/`
-- Model-specific endpoints (e.g., `/churn/`)
-- Automatic OpenAPI documentation at `/docs/`
+# Mount domain-specific sub-applications
+app.mount("/churn/", app=apps.churn, name="churn")
+```
+
+This gives you:
+- **`/docs/`** — interactive Swagger UI for testing predictions
+- **`/churn/`** — prediction endpoint for the churn model
+- **`/ping/`** — health check
 
 ### 4. Configuration Management
 
-Configuration is handled through:
-- YAML files for model parameters
-- Environment variables for deployment settings
-- Centralized config module
+Model parameters live in `model.yaml`, not in code:
 
-## Usage
-
-To start the API, run:
-
-```bash
-python -m mlops
+```yaml
+models:
+  churn:
+    random_seed: 42
+    drop_features:
+      numerical: [...]
+      categorical: [...]
 ```
 
+This separation means you can change model behaviour without touching code, which is essential for experiment tracking and deployment flexibility.
 
-## Best Practices Demonstrated
+---
 
-1. **Modularity**: Each component has a single responsibility
-2. **Extensibility**: Easy to add new models and transformers
-3. **Reproducibility**: Pipelines ensure consistent preprocessing
-4. **Configurability**: External configuration for easy deployment
-5. **Monitoring**: Built-in metrics and model metadata tracking
+## Running the Package
+
+```bash
+# As a module (uses __main__.py)
+python -m mlops run --host 0.0.0.0 --port 8000
+
+# Via Make (recommended)
+make model-serve
+```
+
+---
+
+## Design Principles
+
+| Principle | How we apply it |
+|-----------|----------------|
+| **Single Responsibility** | Each module does one thing well |
+| **Open/Closed** | Add new models by adding new apps, not modifying existing ones |
+| **Dependency Inversion** | Pipelines depend on abstractions (sklearn interfaces), not concrete implementations |
+| **Configuration as Data** | Model params in YAML, not hardcoded |
+| **Testability** | Every component can be tested in isolation |
+
+---
+
+## Key takeaways
+
+1. **Notebooks are for exploration, packages are for production.** Once you have validated an idea, move it into the package.
+2. **Custom transformers make your preprocessing portable.** They travel with the model when serialised.
+3. **Pipelines eliminate training/serving skew.** The same preprocessing runs in both contexts.
+4. **Mounting sub-applications keeps your API modular.** Each model gets its own namespace.
+
+---
+
+**Next chapter:** [CI/CD](../cicd/README.md) — learn how to automate quality checks and deployment with GitHub Actions.
+

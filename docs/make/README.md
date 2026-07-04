@@ -1,71 +1,179 @@
-# Make and Automation
+# Chapter 2: Make & Automation
 
-## What is Make?
+> "If you have to do it twice, automate it."
 
-[Make](https://www.gnu.org/software/make/) is a build automation tool that automatically builds executable programs and libraries from source code by reading files called Makefiles. While it was originally created for compiling programs, it's now widely used as a general-purpose automation tool in software development.
+In ML projects, you constantly run the same sequences of commands: install dependencies, lint code, run tests, serve models, start pipelines. Makefiles turn these multi-step workflows into single, memorable commands that everyone on the team can use without reading a manual.
 
-## Why Use Make?
+---
 
-Make offers several advantages for project automation:
-1. **Standardization**: Common commands are documented and standardized
-2. **Simplicity**: Complex operations are reduced to simple commands
-3. **Documentation**: Self-documenting through help commands
-4. **Dependency Management**: Can handle task dependencies efficiently
+## What you will learn
 
-## Our Makefile Commands
+- Why automation is essential for reproducible ML workflows
+- How Makefiles work (targets, recipes, phony targets)
+- How to use the project's Make commands effectively
+- How our Makefile is structured under the hood
 
-Our project uses Make to simplify common development tasks. Here are the available commands:
+---
 
-### Code Quality Commands
-- `make black` - Format code using black
-- `make isort` - Sort Python imports
-- `make pyright` - Run static type checking
-- `make ruff` - Run the ruff linter
-- `make lint` - Run all linting tools
-- `make lint-fix` - Auto-fix linting issues where possible
+## The Problem
 
-### Installation Commands
-- `make install` - Install main project dependencies
-- `make install-dev` - Install development dependencies
+Without automation, onboarding looks like this:
 
-### Testing Commands
-- `make test` - Run the test suite
+```bash
+# "Just run these commands in this order..."
+poetry install --with dev
+poetry run black --check .
+poetry run isort --check-only .
+poetry run ruff check .
+poetry run pyright mlops/
+poetry run pytest tests/ --cov=mlops ...
+```
 
-### Deployment Commands
-- `make model-start` - Serve the ML model with a web interface
-- `make model-stop` - Stop serving the ML model
-- `make airflow-start` - Serves airflow (with mlflow as model registry) pipelines
-- `make airflow-stop` - Stop serving airflow
+Six commands. Easy to forget one. Easy to get the order wrong. Easy to pass the wrong flags. And when the flags change, everyone has to update their muscle memory.
 
-## How to Use Make
+With Make, onboarding looks like this:
 
-1. **View Available Commands**
-   ```bash
-   make help
-   ```
-   This will show all available commands with their descriptions.
+```bash
+make install-dev
+make lint
+make test
+```
 
-2. **Run a Command**
-   ```bash
-   make <command-name>
-   ```
-   For example: `make lint` to run all linters
+Three commands. Self-documenting. Always correct.
 
-## Behind the Scenes
+---
 
-Our Makefile uses several key features:
+## How Make Works (the 30-second version)
 
-- **@** prefix: Suppresses command echo in the terminal
-- **Scripts Directory**: Commands are implemented in separate scripts for maintainability
-- **Help System**: Auto-generates help text from command comments
-- **PHONY Targets**: Declares targets that don't create files
+A Makefile is a collection of **targets**. Each target has a **recipe** (the commands to run):
+
+```makefile
+target-name: ## Description of what this does
+    @command-to-execute
+```
+
+- The `@` prefix suppresses echoing the command itself (cleaner output)
+- The `##` comment becomes the help text when you run `make help`
+- `.PHONY` declares targets that don't produce files (all of ours are phony)
+
+---
+
+## Available Commands
+
+Run `make` (or `make help`) to see all commands with descriptions:
+
+### 🔧 Setup
+
+| Command | What it does |
+|---------|--------------|
+| `make install` | Install main dependencies only |
+| `make install-dev` | Install main + dev dependencies |
+
+### 🧹 Code Quality
+
+| Command | What it does |
+|---------|--------------|
+| `make lint` | Run all linting tools (read-only check) |
+| `make lint-fix` | Auto-fix linting issues (modifies files) |
+| `make black` | Run black formatter |
+| `make isort` | Sort imports |
+| `make ruff` | Run ruff linter |
+| `make pyright` | Run static type checker |
+
+### 🧪 Testing
+
+| Command | What it does |
+|---------|--------------|
+| `make test` | Run the full test suite with coverage |
+
+### 🚀 Model Serving
+
+| Command | What it does |
+|---------|--------------|
+| `make model-serve` | Serve the model locally (no Docker) |
+| `make model-start` | Start the model container (Docker) |
+| `make model-stop` | Stop the model container |
+
+### 🔄 Orchestration
+
+| Command | What it does |
+|---------|--------------|
+| `make airflow-start` | Start Airflow + MLflow services |
+| `make airflow-stop` | Stop Airflow services |
+
+---
+
+## The Typical Development Loop
+
+Here is the workflow you will follow on a daily basis:
+
+```bash
+# 1. Start your day — pull latest changes and install
+git pull
+make install-dev
+
+# 2. Write code...
+
+# 3. Check quality before committing
+make lint-fix   # auto-fix what it can
+make lint       # verify everything passes
+make test       # ensure nothing is broken
+
+# 4. Commit and push
+git add . && git commit -m "feat: add new transformer"
+git push
+```
+
+---
+
+## Under the Hood
+
+Our Makefile delegates to scripts in the `scripts/` directory. This keeps the Makefile clean and allows the scripts to handle complex logic (argument parsing, environment detection, etc.):
+
+```makefile
+lint: ## Runs linting tools
+    @./scripts/lint
+
+model-serve: ## Serves the model in local environment
+    @./scripts/serve-model "./artifacts/models/churn/model.flm" \
+        --app-title "Churn classifier" \
+        --app-description "Predict whether a customer will leave" \
+        --app-version "1.0.0"
+```
+
+### The self-documenting help system
+
+The `help` target uses `grep` and `awk` to extract all `##` comments and display them as a formatted table:
+
+```makefile
+help:
+    @grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
+        awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
+```
+
+This means every new target you add with a `##` comment automatically appears in the help output. No manual documentation needed.
+
+---
 
 ## Best Practices
 
-When working on this project:
-1. Always run `make lint` before committing code
-2. Use `make lint-fix` to automatically fix common issues
-3. Ensure tests pass with `make test` before pushing changes
-4. Install dependencies using the appropriate make command
+1. **Always run `make lint` before committing.** CI will catch it anyway, but it is faster to catch locally.
+2. **Use `make lint-fix` liberally.** Let the tools do the formatting work for you.
+3. **Run `make test` before pushing.** Broken tests block the entire team.
+4. **Add `##` comments to new targets.** Future you will thank present you.
 
-This automation helps maintain consistency across the development team and simplifies common tasks into memorable commands.
+---
+
+## Key takeaways
+
+| Concept | Benefit |
+|---------|---------|
+| Single-command workflows | No tribal knowledge needed |
+| Self-documenting targets | `make help` is always up to date |
+| Script delegation | Complex logic stays out of the Makefile |
+| Consistent interface | Same commands work for everyone |
+
+---
+
+**Next chapter:** [Package Structure](../package/README.md) — learn how we organise ML code as a proper Python package.
+

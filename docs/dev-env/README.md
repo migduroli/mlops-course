@@ -1,74 +1,181 @@
-# Python Environment Management
+# Chapter 1: The Development Environment
 
-## Overview
+> "A craftsman is only as good as their workshop."
 
-This project uses modern Python environment management tools to ensure consistency and reproducibility:
-- [**pyenv**](https://github.com/pyenv/pyenv): Manages Python versions
-- [**poetry**](https://python-poetry.org/): Handles dependencies and virtual environments
-- [**pyproject.toml**](https://www.python.org/dev/peps/pep-0518/): Configures project settings and tools
+Before writing a single line of ML code, you need a development environment that is **reproducible**, **isolated**, and **shareable**. This chapter teaches you how to set one up properly.
 
-If you prefer using [**conda**](https://docs.conda.io/en/latest/), you can use the [**conda**](https://github.com/conda/conda) environment. However, we recommend using pyenv and poetry for this project, as it is more flexible and easier to manage.
-When working with `conda`, don't forget to run `conda activate <environment-name>` to activate the environment, and install poetry with `pip install poetry`.
+---
 
-## Python Version Management with pyenv
+## What you will learn
 
-[pyenv](https://github.com/pyenv/pyenv) allows you to install and switch between multiple Python versions.
+- Why Python version management matters for ML projects
+- How to use `pyenv` to control your Python version per project
+- How to use `poetry` to manage dependencies deterministically
+- How to configure code quality tools that catch bugs before they reach production
 
-### Basic pyenv Commands
+---
 
-- `pyenv install 3.13.1`: Install a specific Python version
-- `pyenv global 3.13.1`: Set a global Python version
-- `pyenv local 3.13.1`: Set a local Python version for the current directory
-- `pyenv versions`: List installed Python versions
-- `pyenv shell 3.13.1`: Activate a specific Python version in the current shell
+## The Problem
 
+Imagine this scenario: you train a model on your laptop with Python 3.11 and numpy 1.26. Your colleague tries to reproduce it with Python 3.9 and numpy 1.24. The results differ. The model behaves differently. Nobody knows why.
 
-## Package Management with Poetry
+This is the "it works on my machine" problem, and in ML it is especially dangerous because numerical differences can silently corrupt your results without raising a single error.
 
-[`poetry`](https://python-poetry.org/) is a tool for dependency management and packaging in Python. It helps you declare, manage, and install dependencies of Python projects.
+The solution? **Pin everything.** The Python version. The dependencies. The tool configurations. All of it.
 
-### Basic Poetry Commands
+---
 
-- `poetry install`: Install dependencies
-- `poetry add <package-name>`: Add a dependency
-- `poetry add <package-name> --group dev`: Add a dependency to the development group
-- `poetry remove <package-name>`: Remove a dependency
-- `poetry update <package-name>`: Update a dependency
+## Step 1: Python Version Management with pyenv
 
-### pyenv and Poetry Integration
+[pyenv](https://github.com/pyenv/pyenv) lets you install and switch between multiple Python versions without touching your system Python.
 
-[`poetry`](https://python-poetry.org/) uses `pyenv` to manage Python versions. When you run `poetry install`, it will use the global Python version set by `pyenv`.
+### Installation
 
-### Locate the Python Environment
+```bash
+# macOS
+brew install pyenv
 
-To find the Python environment, run `poetry env info --path`. This will show you the path to the virtual environment.
+# Linux
+curl https://pyenv.run | bash
+```
 
-We recommend configuring poetry so that the virtual environment is located in the project root. This can be done by running:
+After installation, add the following to your shell config (`.zshrc`, `.bashrc`, etc.):
+
+```bash
+export PYENV_ROOT="$HOME/.pyenv"
+export PATH="$PYENV_ROOT/bin:$PATH"
+eval "$(pyenv init -)"
+```
+
+### How we use it
+
+This project requires **Python 3.12**. The `.python-version` file at the repository root tells pyenv which version to activate automatically:
+
+```bash
+# Install the required version
+pyenv install 3.12.2
+
+# The .python-version file handles the rest automatically
+cat .python-version
+# 3.12.2
+```
+
+### Essential commands
+
+| Command | What it does |
+|---------|--------------|
+| `pyenv install 3.12.2` | Install a specific Python version |
+| `pyenv versions` | List all installed versions |
+| `pyenv local 3.12.2` | Set the version for the current directory |
+| `pyenv global 3.12.2` | Set the default version system-wide |
+| `pyenv shell 3.12.2` | Override the version for the current shell session |
+
+### What about conda?
+
+If you prefer [conda](https://docs.conda.io/en/latest/), you can use it as an alternative. Activate your environment with `conda activate <env-name>`, then install Poetry inside it with `pip install poetry`. The rest of the workflow remains the same.
+
+---
+
+## Step 2: Dependency Management with Poetry
+
+[Poetry](https://python-poetry.org/) solves three problems at once:
+
+1. **Dependency resolution**: it figures out compatible versions of all your packages
+2. **Lock files**: it records the exact versions installed, so every team member gets the same environment
+3. **Virtual environments**: it isolates your project from system packages
+
+### Installation
+
+```bash
+curl -sSL https://install.python-poetry.org | python3 -
+```
+
+### Our recommended configuration
+
+We keep the virtual environment inside the project directory (`.venv/`). This makes it easy to locate and integrates well with IDEs:
 
 ```bash
 poetry config virtualenvs.in-project true
 ```
 
-or by adding the following to your `pyproject.toml` file:
+### Essential commands
 
-```toml
-[tool.poetry]
-virtualenvs.in-project = true
+| Command | What it does |
+|---------|--------------|
+| `poetry install` | Install all dependencies from the lock file |
+| `poetry add <pkg>` | Add a new dependency |
+| `poetry add <pkg> --group dev` | Add a dev-only dependency |
+| `poetry remove <pkg>` | Remove a dependency |
+| `poetry update <pkg>` | Update a specific package |
+| `poetry env info --path` | Show the virtual environment path |
+
+### How pyenv and Poetry work together
+
+When you run `poetry install`, Poetry will use whichever Python version pyenv has activated for the current directory. This is why the `.python-version` file matters: it ensures Poetry always builds your environment with the correct interpreter.
+
+---
+
+## Step 3: Code Quality Tools
+
+A professional ML project is not just about models. It is about **maintainable code**. We enforce quality through automated tools, all configured in `pyproject.toml`:
+
+| Tool | Purpose | Run with |
+|------|---------|----------|
+| [ruff](https://docs.astral.sh/ruff/) | Fast linter (catches bugs and style issues) | `make ruff` |
+| [black](https://black.readthedocs.io/) | Opinionated code formatter | `make black` |
+| [isort](https://pycqa.github.io/isort/) | Import sorter | `make isort` |
+| [pyright](https://microsoft.github.io/pyright/) | Static type checker | `make pyright` |
+| [pytest](https://docs.pytest.org/) | Testing framework | `make test` |
+
+All tools share a consistent line length of **120 characters** and are configured to ignore notebooks and build directories.
+
+### Running everything at once
+
+```bash
+# Check for issues
+make lint
+
+# Auto-fix what can be fixed
+make lint-fix
 ```
 
-This will create the virtual environment in the project root, and you can find it by running `poetry env info --path`.
+---
 
-## Additional tools
+## Putting it all together
 
-As you'll see in our [pyproject.toml](../pyproject.toml), we use several additional tools to help with development:
+Here is the complete setup flow for a new developer joining the project:
 
-- [**ruff**](https://docs.astral.sh/ruff/): A fast Python linter
-- [**isort**](https://pycqa.github.io/isort/): A tool that sorts imports in your Python code
-- [**black**](https://black.readthedocs.io/en/stable/): A code formatter
-- [**pyright**](https://pyright.readthedocs.io/en/stable/): A static type checker for Python
-- [**pytest**](https://docs.pytest.org/en/latest/): A testing framework
+```bash
+# 1. Install pyenv (if not already installed)
+brew install pyenv  # or curl https://pyenv.run | bash
 
-These tools are configured via the `tool.ruff`, `tool.isort`, `tool.black`, `tool.pyright`, and `tool.pytest` sections in the `pyproject.toml` file.
+# 2. Install the required Python version
+pyenv install 3.12.2
 
-To run these tools, you can use the `make` command. For example, to run ruff, you can run `make lint`. For more information, see the [make](../make/README.md) documentation.
+# 3. Clone the repository
+git clone git@github.com:migduroli/mlops-course.git && cd mlops-course
+
+# 4. Install all dependencies (pyenv activates 3.12.2 automatically)
+make install-dev
+
+# 5. Verify everything works
+make lint && make test
+```
+
+That's it. You now have a fully reproducible, isolated development environment.
+
+---
+
+## Key takeaways
+
+| Principle | Tool | Benefit |
+|-----------|------|---------|
+| Pin the Python version | pyenv + `.python-version` | Every developer uses the same interpreter |
+| Lock dependencies | Poetry + `poetry.lock` | Bit-for-bit reproducible installs |
+| Automate quality | ruff, black, isort, pyright | Catch bugs before they reach production |
+| Use Make | Makefile | One command to rule them all |
+
+---
+
+**Next chapter:** [Make & Automation](../make/README.md) — learn how we use Makefiles to turn complex workflows into simple commands.
 
