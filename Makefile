@@ -37,7 +37,7 @@ model-stop: ## Stop serving the model container
 airflow-start: ## Start serving airflow
 	@./scripts/start-airflow
 
-airflow-stop: ## Start serving airflow
+airflow-stop: ## Stop serving airflow
 	@./scripts/stop-airflow
 
 test: ## Runs tests

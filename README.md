@@ -1,102 +1,137 @@
-# MLOps and ML Engineering Course
+<div align="center">
 
-## Overview
+# 🔥 MLOps Course
 
-Welcome to the MLOps and ML Engineering course! This repository contains practical materials and examples for learning modern Machine Learning Operations (MLOps) and engineering best practices. The course is designed to bridge the gap between data science and production-ready ML systems.
+**From Jupyter notebooks to production-grade ML systems.**
 
-## 🚀 Quick Start
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue?logo=python&logoColor=white)](https://python.org)
+[![Flama](https://img.shields.io/badge/serving-Flama-orange?logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDJMMyAxOWgxOEwxMiAyeiIgZmlsbD0id2hpdGUiLz48L3N2Zz4=)](https://flama.dev)
+[![MLflow](https://img.shields.io/badge/registry-MLflow-0194E2?logo=mlflow&logoColor=white)](https://mlflow.org)
+[![Airflow](https://img.shields.io/badge/orchestration-Airflow-017CEE?logo=apacheairflow&logoColor=white)](https://airflow.apache.org)
+[![Docker](https://img.shields.io/badge/deploy-Docker-2496ED?logo=docker&logoColor=white)](https://docker.com)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-1. Clone this repository
+A hands-on course that teaches you how to build, deploy, and operate ML models like a professional engineer. No slides, no fluff. Just real code, real tools, and real pipelines.
 
-2. Install dependencies:
+---
 
-```bash
-make install-dev
+</div>
+
+## Why this course?
+
+Most ML courses stop at `model.fit()`. This one starts there.
+
+You will learn how to take a trained model and turn it into a reliable, testable, deployable service with proper CI/CD, orchestration, monitoring, and containerisation. Everything you need to go from a prototype to production.
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                        MLOps Pipeline                            │
+├─────────────┬─────────────┬──────────────┬──────────────────────┤
+│  Training   │  Registry   │   Serving    │    Orchestration     │
+│             │             │              │                      │
+│  scikit-    │   MLflow    │    Flama     │      Airflow         │
+│  learn      │             │   + Docker   │                      │
+└─────────────┴─────────────┴──────────────┴──────────────────────┘
 ```
 
-3. Start the model server
+## Quick Start
 
 ```bash
+# Clone
+git clone git@github.com:migduroli/mlops-course.git && cd mlops-course
+
+# Install
+make install-dev
+
+# Serve the model
 make model-serve
 ```
 
-## 📚 Repository Documentation
+The API will be available at `http://localhost:8000` with interactive docs at `http://localhost:8000/docs/`.
 
-You can find the documentation in the [`docs/`](./docs/) directory:
+## What's Inside
 
-- `cicd/` - CI/CD pipeline implementation and practices
-- `dev-env/` - Python environment management with pyenv and poetry
-- `make/` - Automation and Makefile usage guide
-- `package/` - MLOps package structure and implementation
-- `airflow/` - Airflow DAGs and configuration
-- `mlflow/` - MLflow configuration and best practices
-- `package/` - MLOps package structure and implementation
-
-## 🛠 Development Tools
-
-This project uses modern Python development tools and practices:
-
-### Key Make Commands
-
-```bash
-airflow-start                  Start serving airflow
-airflow-stop                   Start serving airflow
-black                          Runs black
-install-dev                    Installs the project (with dev dependencies)
-install                        Installs the project (only main dependencies)
-isort                          Runs isort
-lint-fix                       Runs a linting pipeline with auto fixing: black, isort, ruff, and mypy
-lint                           Runs linting tools
-model-serve                    Serves the model in local environment
-model-start                    Start serving the model container
-model-stop                     Stop serving the model container
-pyright                        Runs pyright
-ruff                           Runs ruff
-test                           Runs tests
+```
+mlops-course/
+├── mlops/                  # Python package (the core ML application)
+│   ├── app.py             # Flama API entrypoint
+│   ├── apps/              # Mounted sub-applications (e.g. churn)
+│   ├── pipelines/         # scikit-learn training pipelines
+│   ├── processors/        # Data preprocessing (e.g. outlier clipping)
+│   └── transformers/      # Custom sklearn transformers
+├── notebooks/             # Exploratory analysis & experiments
+├── airflow/               # DAGs for pipeline orchestration
+├── mlflow/                # Model registry configuration
+├── artifacts/             # Trained model artifacts (.flm files)
+├── data/                  # Datasets (churn, cars)
+├── tests/                 # Test suite
+├── docs/                  # Course documentation
+├── Dockerfile             # Production container
+├── docker-compose.yaml    # Local development stack
+└── Makefile               # Developer commands (run `make` for help)
 ```
 
-### Development Environment
+## Tech Stack
 
-- **Python Version**: 3.13
-- **Package Management**: Poetry
-- **Code Quality**: black, isort, ruff, pyright
-- **Testing**: pytest
-- **Model Serving**: Flama
-- **Model Deployment**: Docker
-- **Model Registry**: mlflow
-- **Orchestration**: airflow
+| Layer | Tool | Purpose |
+|-------|------|---------|
+| **Language** | Python 3.12 | Core language |
+| **ML Framework** | scikit-learn | Training and pipelines |
+| **API Serving** | Flama | Model serving with OpenAPI docs |
+| **Containerisation** | Docker | Reproducible deployments |
+| **Orchestration** | Apache Airflow | Pipeline scheduling and DAGs |
+| **Model Registry** | MLflow | Experiment tracking and model versioning |
+| **Package Manager** | Poetry | Dependency management |
+| **Code Quality** | ruff, black, isort, pyright | Linting and type checking |
+| **Testing** | pytest | Unit and integration tests |
 
-## 🎯 Learning Objectives
+## Make Commands
 
-This course covers:
-
-- Setting up professional ML development environments
-- Implementing CI/CD for ML projects
-- Building production-ready ML pipelines
-- Best practices for model deployment
-- Code quality and testing in ML projects
-
-## 📖 Documentation
-
-Detailed documentation is available in the `docs/` directory:
-
-- [CI/CD Implementation](docs/cicd/README.md)
-- [Development Environment Setup](docs/dev-env/README.md)
-- [Make and Automation](docs/make/README.md)
-- [Package Structure](docs/package/README.md)
-
-## 🤝 Contributing
-
-1. Ensure you have all development dependencies installed
-2. Make your changes
-3. Run the full test suite:
+Run `make` to see all available commands:
 
 ```bash
+make install-dev       # Install project with dev dependencies
+make install           # Install project (main dependencies only)
+make model-serve       # Serve the model locally
+make model-start       # Start the model container (Docker)
+make model-stop        # Stop the model container
+make airflow-start     # Start Airflow
+make airflow-stop      # Stop Airflow
+make lint              # Run linting tools
+make lint-fix          # Auto-fix linting issues
+make test              # Run test suite
+```
+
+## Documentation
+
+Detailed guides for each topic are in the [`docs/`](./docs/) directory:
+
+| Topic | Description |
+|-------|-------------|
+| [Development Environment](docs/dev-env/README.md) | Setting up pyenv + Poetry for ML projects |
+| [Make & Automation](docs/make/README.md) | Using Makefiles for reproducible workflows |
+| [Package Structure](docs/package/README.md) | Organising ML code as a proper Python package |
+| [CI/CD](docs/cicd/README.md) | Continuous integration and deployment for ML |
+| [MLflow](docs/mlflow/README.md) | Experiment tracking and model registry |
+| [Airflow](docs/airflow/README.md) | Orchestrating ML pipelines with DAGs |
+
+## Contributing
+
+```bash
+# 1. Install dev dependencies
+make install-dev
+
+# 2. Make your changes
+
+# 3. Validate
 make lint && make test
+
+# 4. Submit a pull request
 ```
 
-4. Submit your pull request
+## License
 
-## 📝 License
+MIT. See [LICENSE](LICENSE) for details.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
