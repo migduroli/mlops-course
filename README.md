@@ -27,7 +27,7 @@ You will learn how to take a trained model and turn it into a reliable, testable
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                        MLOps Pipeline                            │
+│                        MLOps Pipeline                           │
 ├─────────────┬─────────────┬──────────────┬──────────────────────┤
 │  Training   │  Registry   │   Serving    │    Orchestration     │
 │             │             │              │                      │
@@ -75,17 +75,17 @@ mlops-course/
 
 ## Tech Stack
 
-| Layer | Tool | Purpose |
-|-------|------|---------|
-| **Language** | Python 3.12 | Core language |
-| **ML Framework** | scikit-learn | Training and pipelines |
-| **API Serving** | Flama | Model serving with OpenAPI docs |
-| **Containerisation** | Docker | Reproducible deployments |
-| **Orchestration** | Apache Airflow | Pipeline scheduling and DAGs |
-| **Model Registry** | MLflow | Experiment tracking and model versioning |
-| **Package Manager** | Poetry | Dependency management |
-| **Code Quality** | ruff, black, isort, pyright | Linting and type checking |
-| **Testing** | pytest | Unit and integration tests |
+| Layer                | Tool                        | Purpose                                  |
+| -------------------- | --------------------------- | ---------------------------------------- |
+| **Language**         | Python 3.12                 | Core language                            |
+| **ML Framework**     | scikit-learn                | Training and pipelines                   |
+| **API Serving**      | Flama                       | Model serving with OpenAPI docs          |
+| **Containerisation** | Docker                      | Reproducible deployments                 |
+| **Orchestration**    | Apache Airflow              | Pipeline scheduling and DAGs             |
+| **Model Registry**   | MLflow                      | Experiment tracking and model versioning |
+| **Package Manager**  | Poetry                      | Dependency management                    |
+| **Code Quality**     | ruff, black, isort, pyright | Linting and type checking                |
+| **Testing**          | pytest                      | Unit and integration tests               |
 
 ## Make Commands
 
@@ -108,14 +108,14 @@ make test              # Run test suite
 
 Detailed guides for each topic are in the [`docs/`](./docs/) directory:
 
-| Topic | Description |
-|-------|-------------|
-| [Development Environment](docs/dev-env/README.md) | Setting up pyenv + Poetry for ML projects |
-| [Make & Automation](docs/make/README.md) | Using Makefiles for reproducible workflows |
-| [Package Structure](docs/package/README.md) | Organising ML code as a proper Python package |
-| [CI/CD](docs/cicd/README.md) | Continuous integration and deployment for ML |
-| [MLflow](docs/mlflow/README.md) | Experiment tracking and model registry |
-| [Airflow](docs/airflow/README.md) | Orchestrating ML pipelines with DAGs |
+| Topic                                             | Description                                   |
+| ------------------------------------------------- | --------------------------------------------- |
+| [Development Environment](docs/dev-env/README.md) | Setting up pyenv + Poetry for ML projects     |
+| [Make & Automation](docs/make/README.md)          | Using Makefiles for reproducible workflows    |
+| [Package Structure](docs/package/README.md)       | Organising ML code as a proper Python package |
+| [CI/CD](docs/cicd/README.md)                      | Continuous integration and deployment for ML  |
+| [MLflow](docs/mlflow/README.md)                   | Experiment tracking and model registry        |
+| [Airflow](docs/airflow/README.md)                 | Orchestrating ML pipelines with DAGs          |
 
 ## Contributing
 
