@@ -134,4 +134,3 @@ make lint && make test
 ## License
 
 MIT. See [LICENSE](LICENSE) for details.
-
